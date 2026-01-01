@@ -1,0 +1,133 @@
+openapi: 3.0.3
+info:
+  title: Shuttle Camp API
+  version: 1.0.0
+  description: Entities for shuttle camp with validation rules.
+
+servers:
+  - url: http://localhost:8000
+
+paths: {}
+
+components:
+  schemas:
+    # --- ENUMS ---
+    UserType:
+      type: string
+      enum: [GUEST, ROOKIE, ADMIN]
+
+    Sex:
+      type: string
+      enum: [MALE, FEMALE]
+
+    TourMemberState:
+      type: string
+      enum: [FREEZED, ONBOARD]
+
+    UserGroupState:
+      type: string
+      enum: [ONBOARD, FREEZED]
+
+    Discipline:
+      type: string
+      enum: [MENS_DOUBLES, WOMENS_DOUBLES, MENS_SINGLES, WOMENS_SINGLES, MIXED_DOUBLES]
+
+    ScheduleState:
+      type: string
+      enum: [SCHEDULED, STARTED, ENDED]
+
+    Frequency:
+      type: string
+      enum: [D, W, BW, M]
+
+    # --- MODELS ---
+    User:
+      type: object
+      required: [id, firstName, lastName, email, type, sex, level, createdAt]
+      properties:
+        id: { type: string, pattern: "^U_[0-9a-fA-F-]{36}$" }
+        firstName: { type: string, minLength: 1, maxLength: 50 }
+        lastName: { type: string, minLength: 1, maxLength: 50 }
+        email: { type: string, format: email }
+        birthday: { type: string, format: date-time, nullable: true }
+        type: { $ref: '#/components/schemas/UserType' }
+        sex: { $ref: '#/components/schemas/Sex' }
+        level: { type: integer, minimum: 1, maximum: 10 }
+        avatar: { type: string, pattern: ".+\\.(jpeg|jpg|png)$", nullable: true }
+        settings: { type: object, additionalProperties: { type: boolean } }
+        createdAt: { type: string, format: date-time }
+
+    Tour:
+      type: object
+      required: [id, name, host, startDate, endDate, createdAt]
+      properties:
+        id: { type: string, pattern: "^T_[0-9a-fA-F-]{36}$" }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        host: { type: string, pattern: "^U_[0-9a-fA-F-]{36}$" }
+        avatar: { type: string, pattern: ".+\\.(jpeg|jpg|png)$", nullable: true }
+        location: { type: string, nullable: true }
+        description: { type: string, nullable: true }
+        settings: { type: object, properties: { levelVisibility: { type: boolean } } }
+        startDate: { type: string, format: date-time }
+        endDate: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    TourMember:
+      type: object
+      required: [id, tour, memberId, state, createdAt]
+      properties:
+        id: { type: string, pattern: "^TM_[0-9a-fA-F-]{36}$" }
+        tour: { type: string, pattern: "^T_[0-9a-fA-F-]{36}$" }
+        memberId: { type: string, pattern: "^U_[0-9a-fA-F-]{36}$" }
+        state: { $ref: '#/components/schemas/TourMemberState' }
+        createdAt: { type: string, format: date-time }
+
+    Group:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id: { type: string, pattern: "^G_[0-9a-fA-F-]{36}$" }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        avatar: { type: string, pattern: ".+\\.(jpeg|jpg|png)$", nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    UserGroup:
+      type: object
+      required: [id, user, group, state, createdAt]
+      properties:
+        id: { type: string, pattern: "^UG_[0-9a-fA-F-]{36}$" }
+        user: { type: string, pattern: "^U_[0-9a-fA-F-]{36}$" }
+        group: { type: string, pattern: "^G_[0-9a-fA-F-]{36}$" }
+        state: { $ref: '#/components/schemas/UserGroupState' }
+        createdAt: { type: string, format: date-time }
+
+    Pairings:
+      type: object
+      required: [id, tour, discipline, round, roundOrder, pairOrder, createdAt]
+      properties:
+        id: { type: string, pattern: "^P_[0-9a-fA-F-]{36}$" }
+        tour: { type: string, pattern: "^T_[0-9a-fA-F-]{36}$" }
+        discipline: { $ref: '#/components/schemas/Discipline' }
+        round: { type: string }
+        roundOrder: { type: integer, minimum: 1 }
+        pairOrder: { type: integer, minimum: 1 }
+        odd: { type: array, items: { type: string, pattern: "^TM_[0-9a-fA-F-]{36}$" } }
+        even: { type: array, items: { type: string, pattern: "^TM_[0-9a-fA-F-]{36}$" } }
+        result: { type: array, items: { type: string, pattern: "^TM_[0-9a-fA-F-]{36}$" } }
+        lastUpdate: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    Schedule:
+      type: object
+      required: [id, source, state, associates, start, end, createdAt]
+      properties:
+        id: { type: string, pattern: "^S_[0-9a-fA-F-]{36}$" }
+        source: { type: string, pattern: "^(U|G|T|P)_[0-9a-fA-F-]{36}$" }
+        state: { $ref: '#/components/schemas/ScheduleState' }
+        associates: { type: array, items: { type: string, pattern: "^(U|TM)_[0-9a-fA-F-]{36}$" } }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        accepted: { type: array, items: { type: string, pattern: "^(U|TM)_[0-9a-fA-F-]{36}$" } }
+        rejected: { type: array, items: { type: string, pattern: "^(U|TM)_[0-9a-fA-F-]{36}$" } }
+        createdAt: { type: string, format: date-time }
+        frequency: { type: string, pattern: "^(D|W|BW|M)", nullable: true }
